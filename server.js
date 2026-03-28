@@ -20,7 +20,8 @@ const ABI = [
   "event CellUpdated(uint256 indexed cellId, uint8 state)",
   "event StepComputed()",
   "function grid(uint256) view returns (uint8)",
-  "function toggleCell(uint256 cellId)"
+  "function toggleCell(uint256 cellId)",
+  "function computeStep()"
 ];
 
 const app = express();
@@ -74,6 +75,31 @@ async function handleToggle(req, res) {
     });
   } catch (error) {
     return res.status(500).json({ error: "Failed to submit toggle transaction", details: String(error.message || error) });
+  }
+}
+
+async function handleStep(req, res) {
+  try {
+    const privateKey = parseSignerKey(req);
+    const wallet = new ethers.Wallet(privateKey, provider);
+    const writeContract = new ethers.Contract(CONTRACT_ADDR, ABI, wallet);
+
+    const tx = await writeContract.computeStep();
+    const receipt = await tx.wait();
+
+    // Step mutates many cells; refresh cache asynchronously.
+    syncGridFromContract().catch((error) => {
+      // eslint-disable-next-line no-console
+      console.error("Grid resync error:", error.message || error);
+    });
+
+    return res.json({
+      txHash: tx.hash,
+      blockNumber: receipt ? receipt.blockNumber : null,
+      status: receipt ? receipt.status : null
+    });
+  } catch (error) {
+    return res.status(500).json({ error: "Failed to submit step transaction", details: String(error.message || error) });
   }
 }
 
@@ -192,6 +218,8 @@ app.get("/grid", async (_req, res) => {
 
 app.post("/toggle/:cellId", handleToggle);
 app.get("/toggle/:cellId", handleToggle);
+app.post("/step", handleStep);
+app.get("/step", handleStep);
 
 app.get("/events", (_req, res) => {
   if (_req.query.stream === "true") {

@@ -1,0 +1,23 @@
+{
+  "name": "parallel-life-backend",
+  "version": "1.0.0",
+  "description": "Express backend for Monad ParallelLife",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "hh:compile": "hardhat compile",
+    "hh:deploy": "hardhat run scripts/deploy.js --network monadTestnet"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.2",
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "hardhat": "^2.22.17"
+  }
+}
